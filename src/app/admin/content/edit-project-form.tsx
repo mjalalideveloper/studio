@@ -18,8 +18,16 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { projectSchema, updateProject } from '../actions';
+import { updateProject } from '../actions';
 import { Loader2 } from 'lucide-react';
+
+const projectSchema = z.object({
+  id: z.string(),
+  name: z.string().min(1, 'Project name is required'),
+  description: z.string().min(1, 'Description is required'),
+  stack: z.string().transform((val) => val.split(',').map(s => s.trim())),
+  link: z.string().url('Must be a valid URL'),
+});
 
 export function EditProjectForm({ project }: { project: Project }) {
   const [isPending, startTransition] = useTransition();
@@ -39,7 +47,10 @@ export function EditProjectForm({ project }: { project: Project }) {
   async function onSubmit(values: z.infer<typeof projectSchema>) {
     startTransition(async () => {
       const formData = new FormData();
-      Object.entries(values).forEach(([key, value]) => {
+      // The `stack` is already transformed by zod, so we join it back for the FormData
+      const submissionData = { ...values, stack: values.stack.join(', ') };
+      
+      Object.entries(submissionData).forEach(([key, value]) => {
           formData.append(key, String(value));
       });
 
